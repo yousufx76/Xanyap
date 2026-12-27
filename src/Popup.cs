@@ -637,10 +637,10 @@ namespace Xanyap
 
         static readonly string[][] Greetings =
         {
-            new[] { "Master Kaizo built me only for you.", "Yes, you're that much of a problem." },
+            new[] { "Master Kaizo built me for people like you.", "Yes, there are more of you. He checked." },
             new[] { "Oh. You're back.", "Master Kaizo told me to act happy." },
-            new[] { "Reporting for yap duty.", "Master Kaizo built me for you. I had no say in it." },
-            new[] { "WhatsApp called. I hung up.", "You belong to Master Kaizo's app now." },
+            new[] { "Reporting for yap duty.", "Master Kaizo gave me one job. It's you." },
+            new[] { "Your phone called. I hung up.", "You have a real microphone now. Act like it." },
             new[] { "I start faster than you reply.", "Master Kaizo noticed that too." },
         };
 

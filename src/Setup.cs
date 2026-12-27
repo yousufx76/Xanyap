@@ -52,7 +52,7 @@ namespace Xanyap
         {
             "Oh, and later you're gonna blame Master Kaizo??",
             "Again?? Master Kaizo saw that.",
-            "Fine. Go back to WhatsApp. Master Kaizo warned you.",
+            "Fine. Go back to your phone. Master Kaizo warned you.",
         };
 
         public SetupWindow()
@@ -69,11 +69,11 @@ namespace Xanyap
             ClientSize = new Size(S(460), S(312));
             MouseDown += Drag;
 
-            Text_("Xanyap Setup", 16, 14, 300, 22, Theme.Muted, new Font("Segoe UI", 9f));
+            Text_("Xanyap Setup, a XANIN XZ project", 16, 14, 300, 22, Theme.Muted, new Font("Segoe UI", 9f));
             face = new PokerFace { Bounds = Box(24, 58, 84, 84) };
             Controls.Add(face);
             headline = Text_("We need to talk.", 128, 52, 312, 32, Theme.Text, new Font("Segoe UI Semibold", 15f));
-            body = Text_("You recorded on WhatsApp. Sent it. Downloaded it. Then uploaded it to Discord.\n\nFor every. Single. Voice message.",
+            body = Text_("You recorded on your phone. Sent it to yourself. Downloaded it. Then uploaded it to Discord.\n\nFor every. Single. Voice message.",
                 128, 88, 312, 84, Theme.Muted, new Font("Segoe UI", 10f));
 
             startup = new TickBox(scale) { Text = "Start with Windows", Bounds = Box(24, 180, 200, 30) };
@@ -153,7 +153,7 @@ namespace Xanyap
                 });
                 // The work takes a blink. The jokes need a little longer.
                 await Step("Adding one (1) record button...", 0.30f);
-                await Step("Cancelling your WhatsApp world tour...", 0.62f);
+                await Step("Telling your phone it can rest now...", 0.62f);
                 await Step("Looking for a reason you didn't do this sooner... none found.", 0.9f);
                 await work;
                 await Step("Done. That was it. That was the whole thing.", 1f);

@@ -12,7 +12,7 @@ namespace Xanyap
     static class Installation
     {
         public const string Name = "Xanyap";
-        public const string Version = "1.0";
+        public const string Version = "1.1";
         public const string SettingsPath = @"Software\Xanyap";
         const string RunPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
         const string UninstallPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Xanyap";
@@ -99,6 +99,8 @@ namespace Xanyap
             {
                 k.SetValue("DisplayName", Name);
                 k.SetValue("DisplayVersion", Version);
+                k.SetValue("Publisher", "XANIN XZ");
+                k.SetValue("URLInfoAbout", "https://apps.xaninxz.com/xanyap/");
                 k.SetValue("DisplayIcon", Exe);
                 k.SetValue("InstallLocation", Folder);
                 k.SetValue("UninstallString", "\"" + Exe + "\" --uninstall");
@@ -114,7 +116,7 @@ namespace Xanyap
         /// <summary>Runs inside the installed exe, started from Windows Settings.</summary>
         public static void Uninstall(bool quiet)
         {
-            if (!quiet && MessageBox.Show("Remove Xanyap?\n\nIt's fine. WhatsApp missed you anyway.", "Uninstall Xanyap",
+            if (!quiet && MessageBox.Show("Remove Xanyap?\n\nIt's fine. Your phone missed you anyway.", "Uninstall Xanyap",
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
             if (!CloseRunningCopy())
             {
