@@ -1,0 +1,6 @@
+# Built files. Run build.ps1 to create them.
+build/
+*.exe
+
+# Voice recordings are private
+Recordings/
