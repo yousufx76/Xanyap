@@ -21,4 +21,5 @@ if ($LASTEXITCODE -ne 0) { throw 'App build failed' }
 # The app travels inside the installer, so there is only one file to share.
 & "$net\csc.exe" $common "/out:$setup" "/resource:$app,Xanyap.exe" "$src\Ui.cs" "$src\Logo.cs" "$src\Install.cs" "$src\Setup.cs"
 if ($LASTEXITCODE -ne 0) { throw 'Installer build failed' }
+Copy-Item $setup "$PSScriptRoot\public\Xanyap-Setup.exe" -Force # the website download
 Write-Host "Built $setup"

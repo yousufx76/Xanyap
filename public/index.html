@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xanyap: we need to talk</title>
+<meta name="description" content="You record on WhatsApp, download it, then upload it to Discord. Master Kaizo saw everything. This is the fix.">
+<meta name="theme-color" content="#5865f2">
+<meta property="og:title" content="We need to talk.">
+<meta property="og:description" content="About how you send voice messages. Master Kaizo saw everything.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://raw.githubusercontent.com/yousufx76/Xanyap/main/public/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="logo.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --blurple: #5865f2; --ink: #1e1f22; --back: #313338; --panel: #2b2d31; --button: #4e5058;
+  --text: #f2f3f5; --muted: #b5bac1; --green: #248046; --red: #da373c;
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--back); color: var(--text); font: 1.0625rem/1.6 var(--body); }
+h1, h2, h3, p, ol, ul { margin: 0; }
+h1, h2 { font-family: var(--display); font-weight: 800; letter-spacing: -0.03em; line-height: 1; text-wrap: balance; }
+h2 { font-size: clamp(2rem, 5vw, 3.25rem); }
+a { color: inherit; text-underline-offset: 0.2em; }
+button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 3px; border-radius: 8px; }
+.wrap { width: min(1080px, 100% - 2.5rem); margin-inline: auto; }
+
+/* The talk */
+.hero { background: var(--blurple); color: #fff; }
+.hero .wrap { display: grid; grid-template-columns: 1fr minmax(220px, 360px); gap: 2rem 4rem; align-items: center; min-height: min(100svh, 780px); padding-block: 3.5rem; }
+.hero h1 { font-size: clamp(3.25rem, 10vw, 7rem); }
+.hero .lead { margin-top: 1.5rem; max-width: 32rem; font-size: clamp(1.1rem, 2vw, 1.3rem); line-height: 1.5; }
+.act { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; margin-top: 2rem; }
+.get { display: inline-block; padding: 1rem 1.75rem; border-radius: 12px; background: #fff; color: #3a45c4; font-weight: 700; font-size: 1.15rem; text-decoration: none; transition: transform 0.15s ease-out; }
+.get:active { transform: scale(0.97); }
+.refuse { background: none; padding: 0.5rem 0; text-decoration: underline; text-underline-offset: 0.25em; }
+.small { margin-top: 1rem; font-size: 0.95rem; }
+.face { width: 100%; height: auto; display: block; }
+.face .lid { transform-box: fill-box; transform-origin: top; animation: blink 5s infinite; }
+.face .brow { opacity: 0; transform: translateY(4px); transition: opacity 0.2s, transform 0.2s ease-out; }
+.face.judging .brow { opacity: 1; transform: none; }
+@keyframes blink { 0%, 95%, 100% { transform: scaleY(1); } 97.5% { transform: scaleY(0.12); } }
+
+/* Your way, my way */
+.race { padding-block: clamp(4rem, 9vw, 7rem); }
+.race .intro { margin-top: 1rem; color: var(--muted); max-width: 36rem; }
+.ways { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; margin-top: 3rem; align-items: start; }
+.ways h3 { font-family: var(--display); font-size: 1.5rem; margin-bottom: 1rem; }
+.steps { list-style: none; padding: 0; display: grid; gap: 0.5rem; }
+.steps li { display: flex; gap: 0.75rem; padding: 0.7rem 1rem; border-radius: 10px; background: var(--panel); }
+.steps li::before { content: "\2713"; color: var(--muted); }
+.next { width: 100%; margin-top: 0.5rem; padding: 0.8rem 1rem; border-radius: 10px; background: var(--button); font-weight: 600; text-align: left; }
+.next:hover { background: #5d6069; }
+.remark { margin-top: 1rem; min-height: 3.2em; color: var(--muted); }
+.popup { max-width: 380px; padding: 0.9rem 1rem 1rem; border-radius: 12px; background: #383a40; box-shadow: 0 18px 50px rgb(0 0 0 / 0.35); }
+.popup header { display: flex; align-items: center; gap: 0.6rem; font-weight: 600; }
+.popup header img { width: 24px; height: 24px; }
+.card { display: flex; align-items: center; gap: 1rem; min-height: 88px; margin-block: 0.9rem; padding: 0.8rem 1rem; border-radius: 10px; background: var(--ink); }
+.card strong { display: block; font-variant-numeric: tabular-nums; }
+.card span { color: var(--muted); font-size: 0.92rem; }
+.wave { display: none; flex: 1; align-items: center; justify-content: space-between; height: 44px; }
+.wave i { width: 4px; height: 100%; border-radius: 4px; background: #949cf7; transform: scaleY(0.12); }
+.recording .wave { display: flex; }
+.recording .card span { display: none; }
+.recording .wave i { animation: talk 0.7s ease-in-out infinite alternate; }
+@keyframes talk { to { transform: scaleY(var(--h)); } }
+.popup button { width: 100%; padding: 0.75rem; border-radius: 8px; background: var(--blurple); font-weight: 600; }
+.popup.recording button { background: var(--green); }
+
+/* What he gets */
+.gets { background: var(--ink); padding-block: clamp(4rem, 9vw, 7rem); }
+.gets dl { margin: 3rem 0 0; }
+.gets dl > div { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 0.5rem 3rem; padding-block: 1.35rem; border-top: 1px solid #3a3c43; }
+.gets dt { font-family: var(--display); font-weight: 800; font-size: 1.35rem; line-height: 1.25; }
+.gets dd { margin: 0; color: var(--muted); }
+
+/* Installing, slowly, for him */
+.install { padding-block: clamp(4rem, 9vw, 7rem); }
+.install ol { margin-top: 2.5rem; padding-left: 1.6rem; display: grid; gap: 1.4rem; max-width: 42rem; }
+.install li::marker { font-family: var(--display); font-weight: 800; color: #949cf7; }
+.install li { padding-left: 0.5rem; }
+.install li p { color: var(--muted); }
+.end { background: var(--blurple); color: #fff; padding-block: clamp(3.5rem, 8vw, 6rem); }
+.end .act { margin-top: 1.75rem; }
+footer { padding-block: 2rem; color: var(--muted); font-size: 0.95rem; }
+footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem 2rem; }
+
+@media (max-width: 760px) {
+  .hero .wrap { grid-template-columns: 1fr; padding-block: 2.5rem; min-height: 0; }
+  .hero .face { width: 132px; order: -1; }
+  .ways, .gets dl > div { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .recording .wave i { transform: scaleY(var(--h)); }
+}
+</style>
+</head>
+<body>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <h1>We need to talk.</h1>
+        <p class="lead">You record on WhatsApp. You send it. You download it. Then you upload it to Discord. Master Kaizo watched this happen for as long as he could, and then he built you an app.</p>
+        <div class="act">
+          <a class="get" href="Xanyap-Setup.exe" download="Xanyap Setup.exe">Download Xanyap</a>
+          <button class="refuse" type="button" id="refuse">No thanks, I enjoy suffering</button>
+        </div>
+        <p class="small" id="note" aria-live="polite">Free. Windows 10 or 11. Under 200 KB, so your excuses are bigger.</p>
+      </div>
+      <svg class="face" id="face" viewBox="0 0 100 100" role="img" aria-label="Xanyap's logo, a chat bubble with an unimpressed face">
+        <path fill="#fff" d="M3 32A29 29 0 0 1 32 3H68A29 29 0 0 1 97 32V56A29 29 0 0 1 68 85H44C37 93 28 97 19 98C22.5 93 23 88 21.1 82.9A29 29 0 0 1 3 56Z"/>
+        <g fill="#4a56dd">
+          <path class="lid" d="M22 34a10 10 0 0 0 20 0z"/><path class="lid" d="M58 34a10 10 0 0 0 20 0z"/>
+          <path class="brow" d="M59 22L76 17" stroke="#4a56dd" stroke-width="5" stroke-linecap="round"/>
+          <rect x="23.5" y="61.5" width="5" height="5" rx="2.5"/><rect x="31.5" y="59" width="5" height="10" rx="2.5"/>
+          <rect x="39.5" y="55.5" width="5" height="17" rx="2.5"/><rect x="47.5" y="60" width="5" height="8" rx="2.5"/>
+          <rect x="55.5" y="57" width="5" height="14" rx="2.5"/><rect x="63.5" y="59.5" width="5" height="9" rx="2.5"/>
+          <rect x="71.5" y="61.5" width="5" height="5" rx="2.5"/>
+        </g>
+      </svg>
+    </div>
+  </section>
+
+  <section class="race">
+    <div class="wrap">
+      <h2>Your way. My way.</h2>
+      <p class="intro">Try both. Send one imaginary voice message that says &ldquo;bro join vc&rdquo;.</p>
+      <div class="ways">
+        <div>
+          <h3>Your way</h3>
+          <ol class="steps" id="steps"></ol>
+          <button class="next" type="button" id="next">Open WhatsApp</button>
+          <p class="remark" id="remark" aria-live="polite">Go on. Show everyone how you do it.</p>
+        </div>
+        <div>
+          <h3>My way</h3>
+          <div class="popup" id="popup">
+            <header><img src="logo.png" alt="" width="24" height="24">Xanyap</header>
+            <div class="card">
+              <div aria-live="polite"><strong id="title">Ready when you are</strong><span id="detail">Click Record, talk, then click Done.</span></div>
+              <div class="wave" aria-hidden="true" id="wave"></div>
+            </div>
+            <button type="button" id="rec">Record</button>
+          </div>
+          <p class="remark" id="remark2">This one is pretend. It isn&rsquo;t listening. Relax.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="gets">
+    <div class="wrap">
+      <h2>What you get, besides dignity</h2>
+      <dl>
+        <div><dt>It lives next to the clock</dt><dd>Where you keep everything you need. Press Ctrl+Alt+V and it appears. No app has ever tried this hard for you.</dd></div>
+        <div><dt>Drag it into Discord</dt><dd>Or press Ctrl+V in the chat. Your Downloads folder can finally rest.</dd></div>
+        <div><dt>Listen before you send</dt><dd>Play it, regret it, delete it, record again. Nobody has to know there were eleven takes.</dd></div>
+        <div><dt>It makes quiet voices louder</dt><dd>So &ldquo;my mic is bad&rdquo; is no longer available as an excuse.</dd></div>
+        <div><dt>Recordings delete themselves</dt><dd>After 5 minutes, or a time you pick. They stay on your PC until then and go nowhere unless you send them. The evidence is gone. You&rsquo;re welcome.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="install">
+    <div class="wrap">
+      <h2>How to install it, slowly</h2>
+      <ol>
+        <li><strong>Download it.</strong><p>The big button. If your browser complains about the file, choose Keep.</p></li>
+        <li><strong>Open Xanyap Setup.</strong><p>Windows may show a blue warning, because Master Kaizo didn&rsquo;t pay for a signature. He spent the money on nothing, because this is free. Click More info, then Run anyway.</p></li>
+        <li><strong>Click Install.</strong><p>Leave &ldquo;Start with Windows&rdquo; ticked. Untick it and see what happens.</p></li>
+        <li><strong>Look next to the clock.</strong><p>Click the little ^ arrow. The unimpressed purple face is yours now.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="end">
+    <div class="wrap">
+      <h2>Still reading? The button is right here.</h2>
+      <div class="act"><a class="get" href="Xanyap-Setup.exe" download="Xanyap Setup.exe">Download Xanyap</a></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Built by Master Kaizo, for one specific person. You know who you are.</p>
+    <p><a href="https://github.com/yousufx76/Xanyap">See the code</a>. Not affiliated with Discord or WhatsApp.</p>
+  </div>
+</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+
+// Refusing is allowed. It just isn't respected.
+const refusals = [
+  ["Are you sure?", "Master Kaizo saw you click that."],
+  ["Really sure?", "He built this for you. With his hands."],
+  ["Let me suffer", "WhatsApp isn't going to love you back."],
+  ["I give up", "Good. The download button is the big one."],
+];
+let no = 0;
+$("refuse").addEventListener("click", () => {
+  const [label, line] = refusals[no++ % refusals.length];
+  $("refuse").textContent = label;
+  $("note").textContent = line;
+  $("face").classList.add("judging");
+});
+if (/Android|iPhone|iPad/i.test(navigator.userAgent))
+  $("note").textContent = "You're on your phone. This is for your PC. You had one job.";
+
+// His way
+const way = [
+  ["Open WhatsApp", "To talk on Discord. Okay."],
+  ["Record it there", "A microphone with extra steps."],
+  ["Send it to someone", "Some poor person just got \"bro join vc\" for no reason."],
+  ["Download it", "You're downloading your own voice. Think about that."],
+  ["Look for it in Downloads", "It's called \"WhatsApp Audio 2026 something something (3)\"."],
+  ["Open Discord", "Oh look, the place you wanted to be five steps ago."],
+  ["Upload it", "Seven steps. Everyone already left the call."],
+];
+let step = 0;
+$("next").addEventListener("click", () => {
+  if (step === way.length) {
+    step = 0;
+    $("steps").replaceChildren();
+    $("remark").textContent = "Again? On purpose?";
+  } else {
+    const li = document.createElement("li");
+    li.textContent = way[step][0];
+    $("steps").append(li);
+    $("remark").textContent = way[step][1];
+    step++;
+  }
+  $("next").textContent = step === way.length ? "Do it all again tomorrow" : way[step][0];
+});
+
+// My way
+[.4, .8, .5, 1, .6, .3, .9, .7, .4, .85, .5, 1, .35, .7, .5, .9].forEach((h, i) => {
+  const bar = document.createElement("i");
+  bar.style.setProperty("--h", h);
+  bar.style.animationDelay = -i * 0.13 + "s";
+  $("wave").append(bar);
+});
+let started = 0, ticking = 0;
+const clock = () => "0:" + String(Math.min(59, Math.floor((Date.now() - started) / 1000))).padStart(2, "0");
+$("rec").addEventListener("click", () => {
+  const recording = $("popup").classList.toggle("recording");
+  if (recording) {
+    started = Date.now();
+    $("title").textContent = "0:00";
+    $("rec").textContent = "Done";
+    ticking = setInterval(() => $("title").textContent = clock(), 250);
+  } else {
+    clearInterval(ticking);
+    $("title").textContent = "Voice message, " + clock();
+    $("detail").textContent = "Drag it into Discord. That's it. That's the app.";
+    $("rec").textContent = "Record again";
+    $("remark2").textContent = "Two clicks and a drag. No WhatsApp was harmed.";
+  }
+});
+</script>
+</body>
+</html>

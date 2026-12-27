@@ -1,6 +1,7 @@
-# Built files. Run build.ps1 to create them.
+# Built files. The one people download lives in public/.
 build/
 *.exe
+!public/Xanyap-Setup.exe
 
 # Voice recordings are private
 Recordings/
