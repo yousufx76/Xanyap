@@ -120,14 +120,11 @@ namespace Xanyap
         [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
         [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
         [DllImport("winmm.dll", CharSet = CharSet.Unicode)] static extern int mciSendString(string cmd, StringBuilder ret, int len, IntPtr cb);
-        [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern IntPtr ILCreateFromPath(string path);
-        [DllImport("shell32.dll")] static extern void ILFree(IntPtr pidl);
-        [DllImport("shell32.dll")] static extern int SHOpenFolderAndSelectItems(IntPtr pidl, int count, IntPtr items, int flags);
 
         readonly float scale;
         readonly Card card;
         readonly Label status;
-        readonly FlatButton close, gear, record, cancel, pause, done, again, play, delete, folder, expiry;
+        readonly FlatButton close, gear, record, cancel, pause, done, chat, again, play, delete, expiry;
         readonly NotifyIcon tray;
         readonly ToolStripMenuItem startup, exit;
         readonly System.Windows.Forms.Timer playTimer = new System.Windows.Forms.Timer { Interval = 200 };
@@ -138,7 +135,9 @@ namespace Xanyap
         Recorder recorder;
         Toast toast;
         SettingsWindow settings;
-        bool trayTipShown, hotkeyOk, startHidden, greeted, quitting;
+        bool trayTipShown, hotkeyOk, startHidden, greeted, quitting, pasting;
+        int pasteTurn; // a newer paste replaces the wait for an older one
+        string folderShown;
         IntPtr folderWindow; // the folder window this app opened, closed again on exit
 
         public Popup(bool trayOnly)
@@ -170,17 +169,17 @@ namespace Xanyap
             cancel = Add("Cancel", 16, 136, 84, Theme.Button, delegate { CancelRecording(); });
             pause = Add("Pause", 108, 136, 84, Theme.Button, delegate { TogglePause(); });
             done = Add("Done", 200, 136, 132, Theme.Green, delegate { Finish(); });
-            again = Add("Record again", 16, 136, 104, Theme.Blurple, delegate { StartRecording(); });
-            play = Add("Play", 128, 136, 60, Theme.Button, delegate { TogglePlay(); });
-            delete = Add("Delete", 196, 136, 64, Theme.Red, delegate { DeleteCurrent(); });
-            folder = Add("Folder", 268, 136, 64, Theme.Button, delegate { ShowInFolder(card.FilePath); });
+            chat = Add("Put in chat", 16, 136, 108, Theme.Blurple, delegate { PutInChat(); });
+            play = Add("Play", 132, 136, 56, Theme.Button, delegate { TogglePlay(); });
+            again = Add("Again", 196, 136, 64, Theme.Button, delegate { StartRecording(); });
+            delete = Add("Delete", 268, 136, 64, Theme.Red, delegate { DeleteCurrent(); });
             close = Add("\u2715", 308, 8, 30, Theme.Back, delegate { Close(); });
             close.Height = S(30);
             close.AccessibleName = "Hide Xanyap";
             gear = Add("\uE713", 276, 8, 30, Theme.Back, delegate { ToggleSettings(); });
             gear.Height = S(30);
             gear.Font = new Font("Segoe MDL2 Assets", 10f);
-            gear.AccessibleName = "Voice settings";
+            gear.AccessibleName = "Settings";
             expiry = Add("", 186, 187, 148, Theme.Back, delegate { ShowDeleteMenu(); });
             expiry.Height = S(26);
             expiry.Font = new Font("Segoe UI", 9f);
@@ -195,12 +194,14 @@ namespace Xanyap
             Controls.Add(status);
 
             var tips = new ToolTip();
-            tips.SetToolTip(gear, "Voice settings");
+            tips.SetToolTip(gear, "Settings");
+            tips.SetToolTip(chat, "Goes to the Discord chat you have open.");
+            tips.SetToolTip(again, "Record again");
             tips.SetToolTip(close, "Hide next to the clock. To exit, right-click the icon there.");
 
             var menu = new DarkMenu(scale);
             menu.Add("Open Xanyap", false, ShowPopup);
-            menu.Add("Open recordings folder", false, delegate { ShowInFolder(null); });
+            menu.Add("Open recordings folder", false, delegate { ShowFolder(saveFolder); });
             startup = menu.Add("Start with Windows", false,
                 delegate { Installation.SetStartup(!Installation.StartsWithWindows, Application.ExecutablePath); });
             menu.Items.Add(new ToolStripSeparator());
@@ -343,15 +344,15 @@ namespace Xanyap
                 return;
             }
 
-            bool copied = CopyFile(saved);
+            CopyFile(saved); // so Ctrl+V works too
             long size = new FileInfo(saved).Length;
             card.FilePath = saved;
             card.Title = "Voice message, " + Clock(r.Duration);
-            card.Detail = copied ? "Drag this card into Discord,\nor press Ctrl+V in the chat." : "Drag this card into the Discord chat.";
             SetStage(Stage.Ready);
             if (size > DiscordFreeLimit) status.Text = "Too big for free Discord";
             else if (r.Peak < QuietPeak) status.Text = "Sounds silent. Check mic";
             else status.Text = "Saved, " + (size < 1048576 ? (size / 1024) + " KB" : (size / 1048576.0).ToString("0.0") + " MB");
+            if (Settings.AutoPut && r.Peak >= QuietPeak) PutInChat();
         }
 
         void SetStage(Stage s)
@@ -372,19 +373,28 @@ namespace Xanyap
                 card.Detail = "";
                 status.Text = "";
             }
+            else NameChatButton();
 
             // Show the new buttons first so keyboard focus never jumps to the close button.
-            var focus = s == Stage.Idle ? record : s == Stage.Recording ? done : s == Stage.Ready ? again : null;
+            var focus = s == Stage.Idle ? record : s == Stage.Recording ? done : s == Stage.Ready ? chat : null;
             if (focus != null) { focus.Visible = true; focus.Focus(); }
             record.Visible = s == Stage.Idle;
             if (s == Stage.Recording) pause.Text = "Pause";
             cancel.Visible = pause.Visible = done.Visible = s == Stage.Recording;
-            again.Visible = play.Visible = delete.Visible = folder.Visible = s == Stage.Ready;
+            chat.Visible = again.Visible = play.Visible = delete.Visible = s == Stage.Ready;
             bool resting = s == Stage.Idle || s == Stage.Ready;
             // Never keep recording while hidden. (Reading Visible back is false until the form is shown.)
             expiry.Visible = gear.Visible = close.Visible = resting;
             status.Width = S(resting ? 170 : 316);
             UpdateExpiry();
+            card.Invalidate();
+        }
+
+        void NameChatButton()
+        {
+            chat.Text = Settings.PressEnter ? "Send to chat" : "Put in chat";
+            card.Detail = "Click " + chat.Text + ", or drag\nthis card into Discord.";
+            chat.Invalidate();
             card.Invalidate();
         }
 
@@ -489,27 +499,61 @@ namespace Xanyap
             catch (ExternalException) { return false; }
         }
 
-        /// <summary>Opens the recordings folder as a small window beside the popup.</summary>
-        async void ShowInFolder(string path)
+        async void PutInChat()
+        {
+            if (pasting) return;
+            string path = card.FilePath;
+            StopPlaying();
+            // Copied again, because something else may have been copied since.
+            if (!CopyFile(path)) { status.Text = "Clipboard is busy. Try again"; return; }
+            pasting = true;
+            long size = new FileInfo(path).Length;
+            // Discord may ask about a big file first, and Enter would answer that instead.
+            var result = await Discord.Paste(Settings.PressEnter && size <= DiscordFreeLimit);
+            pasting = false;
+            if (stage != Stage.Ready || card.FilePath != path) return;
+            status.Text = result == PasteResult.Sent ? "Pressed Enter for you"
+                : result == PasteResult.Pasted ? "Press Enter there to send"
+                : result == PasteResult.NotOpen ? "Open a Discord chat first" : "Didn't work. Drag it instead";
+            if (result == PasteResult.Sent || result == PasteResult.Pasted) DeleteOnceSent(path, size, result == PasteResult.Sent);
+        }
+
+        /// <summary>If the setting is on. Otherwise, or if it is never sent, the usual timer deletes it.</summary>
+        async void DeleteOnceSent(string path, long size, bool sent)
+        {
+            int turn = ++pasteTurn;
+            Func<bool> wanted = () => turn == pasteTurn && !pasting && stage == Stage.Ready && card.FilePath == path && Settings.DeleteAfterSend;
+            if (!sent && !await Discord.WaitForEnter(wanted)) return;
+            if (!wanted()) return;
+            status.Text = "Sent. Deleting it soon";
+            if (!await Discord.WaitForUpload(path, size, wanted) || !DeleteVoice(path)) return;
+            card.Title = "Sent, and deleted here";
+            card.Invalidate();
+        }
+
+        /// <summary>The app's own folder, which has the recordings inside. If they had to go elsewhere, that place instead.</summary>
+        void OpenAppFolder()
+        {
+            string app = Application.StartupPath;
+            ShowFolder(string.Equals(Path.GetDirectoryName(saveFolder), app, StringComparison.OrdinalIgnoreCase) ? app : saveFolder);
+        }
+
+        /// <summary>Opens a folder as a small window beside the popup.</summary>
+        async void ShowFolder(string path)
         {
             try
             {
                 Directory.CreateDirectory(saveFolder);
-                bool alreadyOpen = FindFolderWindow() != IntPtr.Zero;
-                if (path != null && File.Exists(path))
-                {
-                    IntPtr pidl = ILCreateFromPath(path);
-                    SHOpenFolderAndSelectItems(pidl, 0, IntPtr.Zero, 0);
-                    ILFree(pidl);
-                }
-                else System.Diagnostics.Process.Start("explorer.exe", "\"" + saveFolder + "\"");
+                bool alreadyOpen = FindFolderWindow(path) != IntPtr.Zero;
+                System.Diagnostics.Process.Start("explorer.exe", "\"" + path + "\"");
 
                 for (int i = 0; i < 20 && !alreadyOpen; i++)
                 {
                     await Task.Delay(150);
-                    IntPtr h = FindFolderWindow();
+                    IntPtr h = FindFolderWindow(path);
                     if (h == IntPtr.Zero) continue;
                     folderWindow = h;
+                    folderShown = path;
                     var area = Screen.FromControl(this).WorkingArea;
                     int w = S(620), hgt = S(400);
                     int x = Left - w - S(12);
@@ -525,12 +569,12 @@ namespace Xanyap
 
         void CloseFolderWindow()
         {
-            // Only if this app opened it and it still shows the recordings folder.
-            if (folderWindow != IntPtr.Zero && FindFolderWindow() == folderWindow)
+            // Only if this app opened it and it still shows the same folder.
+            if (folderWindow != IntPtr.Zero && FindFolderWindow(folderShown) == folderWindow)
                 PostMessage(folderWindow, 0x10, IntPtr.Zero, IntPtr.Zero); // WM_CLOSE
         }
 
-        IntPtr FindFolderWindow()
+        static IntPtr FindFolderWindow(string path)
         {
             try
             {
@@ -540,7 +584,7 @@ namespace Xanyap
                     try
                     {
                         string open = w.Document.Folder.Self.Path;
-                        if (string.Equals(open, saveFolder, StringComparison.OrdinalIgnoreCase)) return new IntPtr((long)w.HWND);
+                        if (string.Equals(open, path, StringComparison.OrdinalIgnoreCase)) return new IntPtr((long)w.HWND);
                     }
                     catch (Exception) { } // windows that are not folders
                 }
@@ -629,8 +673,8 @@ namespace Xanyap
         {
             if (settings != null) { settings.Close(); return; }
             StopPlaying();
-            settings = new SettingsWindow(scale);
-            settings.FormClosed += delegate { settings = null; };
+            settings = new SettingsWindow(scale, OpenAppFolder);
+            settings.FormClosed += delegate { settings = null; if (stage == Stage.Ready) NameChatButton(); };
             settings.PlaceBy(this);
             settings.Show(this);
         }
@@ -701,6 +745,8 @@ namespace Xanyap
                 if (stage == Stage.Recording) CancelRecording();
                 return true;
             }
+            // Holding Enter must not run on from Done to the next button.
+            if (key == Keys.Enter && ((long)msg.LParam & 0x40000000) != 0) return true;
             if (key == Keys.Enter && stage == Stage.Recording && !cancel.Focused && !pause.Focused) { Finish(); return true; }
             return base.ProcessCmdKey(ref msg, key);
         }

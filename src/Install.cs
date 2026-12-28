@@ -12,7 +12,7 @@ namespace Xanyap
     static class Installation
     {
         public const string Name = "Xanyap";
-        public const string Version = "1.1";
+        public const string Version = "1.2";
         public const string SettingsPath = @"Software\Xanyap";
         const string RunPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
         const string UninstallPath = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Xanyap";

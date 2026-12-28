@@ -25,6 +25,25 @@ namespace Xanyap
             set { Registry.SetValue(Key, "AutoBoost", value ? 1 : 0); }
         }
 
+        // These three act on the chat, so they stay off until someone asks for them.
+        public static bool AutoPut
+        {
+            get { return Number("AutoPut", 0) != 0; }
+            set { Registry.SetValue(Key, "AutoPut", value ? 1 : 0); }
+        }
+
+        public static bool PressEnter
+        {
+            get { return Number("PressEnter", 0) != 0; }
+            set { Registry.SetValue(Key, "PressEnter", value ? 1 : 0); }
+        }
+
+        public static bool DeleteAfterSend
+        {
+            get { return Number("DeleteAfterSend", 0) != 0; }
+            set { Registry.SetValue(Key, "DeleteAfterSend", value ? 1 : 0); }
+        }
+
         /// <summary>Empty means whatever Windows uses.</summary>
         public static string Microphone
         {
@@ -160,7 +179,7 @@ namespace Xanyap
         readonly Slider volume;
         Recorder listener;
 
-        public SettingsWindow(float scale)
+        public SettingsWindow(float scale, Action openFolder)
         {
             this.scale = scale;
             Text = "Xanyap Settings";
@@ -173,14 +192,19 @@ namespace Xanyap
             BackColor = Theme.Back;
             ForeColor = Theme.Text;
             Font = new Font("Segoe UI Semibold", 10f);
-            ClientSize = new Size(S(348), S(296));
+            ClientSize = new Size(S(348), S(438));
             var small = new Font("Segoe UI", 9f);
 
-            Label_("Voice settings", 14, 13, 200, Theme.Text, Font);
+            Label_("Settings", 14, 13, 160, Theme.Text, Font);
             var close = new FlatButton { Text = "\u2715", Bounds = Box(308, 8, 30, 30), Fill = Theme.Back, Radius = 8 * scale };
             close.AccessibleName = "Close settings";
             close.Click += delegate { Close(); };
             Controls.Add(close);
+
+            var folder = new FlatButton { Text = "Open folder", Bounds = Box(202, 8, 98, 30), Fill = Theme.Button, Radius = 8 * scale, Font = small };
+            folder.Click += delegate { openFolder(); };
+            Controls.Add(folder);
+            new ToolTip().SetToolTip(folder, "Xanyap's files, and your recordings");
 
             Label_("Microphone", 16, 48, 200, Theme.Muted, small);
             microphone = new PickList(scale) { Font = small, Bounds = Box(16, 68, 316, 30), AccessibleName = "Microphone" };
@@ -217,10 +241,25 @@ namespace Xanyap
             var startup = new TickBox(scale) { Text = "Start with Windows", Bounds = Box(16, 248, 316, 30), Checked = Installation.StartsWithWindows };
             startup.CheckedChanged += delegate { Installation.SetStartup(startup.Checked, Application.ExecutablePath); };
             Controls.Add(startup);
+
+            Label_("After recording", 16, 290, 316, Theme.Muted, small);
+            var warning = Label_("", 16, 410, 316, Theme.Muted, small);
+            Action warn = delegate { warning.Text = Settings.PressEnter ? "Check which chat is open. I won't." : ""; };
+            Tick("Put it in the open Discord chat", 310, Settings.AutoPut, on => Settings.AutoPut = on);
+            Tick("Press Enter to send it too", 342, Settings.PressEnter, on => { Settings.PressEnter = on; warn(); });
+            Tick("Delete the file once it's sent", 374, Settings.DeleteAfterSend, on => Settings.DeleteAfterSend = on);
+            warn();
         }
 
         int S(float v) { return (int)Math.Round(v * scale); }
         Rectangle Box(float x, float y, float w, float h) { return new Rectangle(S(x), S(y), S(w), S(h)); }
+
+        void Tick(string text, int y, bool on, Action<bool> changed)
+        {
+            var box = new TickBox(scale) { Text = text, Bounds = Box(16, y, 316, 30), Checked = on };
+            box.CheckedChanged += delegate { changed(box.Checked); };
+            Controls.Add(box);
+        }
 
         Label Label_(string text, int x, int y, int w, Color color, Font font)
         {
